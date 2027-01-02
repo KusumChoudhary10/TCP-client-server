@@ -1,20 +1,44 @@
 #include <iostream>
 #include <sys/socket.h>
+#include <arpa/inet.h>
+#include <netinet/in.h>
 #include <unistd.h>
 
-int main(){
+int main() {
+
+    // Create TCP socket
     int sockfd = socket(AF_INET, SOCK_STREAM, 0);
 
-    if(sockfd == -1){
+    if (sockfd == -1) {
         perror("Socket creation failed");
-        return -1;
+        return 1;
     }
 
-    std::cout<<"TCP socket created successfully!\n";
+    // Configure server address
+    sockaddr_in serverAddress{};
+
+    serverAddress.sin_family = AF_INET;
+    serverAddress.sin_port = htons(8080);
+
+    if (inet_pton(AF_INET, "127.0.0.1",
+                  &serverAddress.sin_addr) != 1) {
+        std::cerr << "Invalid IP address\n";
+        close(sockfd);
+        return 1;
+    }
+
+    // Establish TCP connection
+    if (connect(sockfd,
+                reinterpret_cast<sockaddr*>(&serverAddress),
+                sizeof(serverAddress)) == -1) {
+        perror("Connection failed");
+        close(sockfd);
+        return 1;
+    }
+
+    std::cout << "Connected successfully!\n";
 
     close(sockfd);
-    
-    std::cout<<"Socket closed.\n";
 
     return 0;
 }
